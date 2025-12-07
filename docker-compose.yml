@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: vpnadmin
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: vpndb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend
+    ports:
+      - "8000:8000"
+      - "51820:51820/udp"
+    depends_on:
+      - postgres
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.ip_forward=1
+    environment:
+      DATABASE_URL: postgresql://vpnadmin:postgres@postgres:5432/vpndb
+      SECRET_KEY: ${SECRET_KEY:-your-secret-key}
+      SERVER_PUBLIC_IP: ${SERVER_PUBLIC_IP:-127.0.0.1}
+    volumes:
+      - ./backend:/app
+
+volumes:
+  postgres_data:
